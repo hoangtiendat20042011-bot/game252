@@ -189,7 +189,10 @@
   document.getElementById("avatarInput").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     const user = current();
-    if (!file || !user) return;
+    if (!file || !user) {
+      toast(!user ? "Hãy đăng nhập trước khi đổi ảnh" : "Chưa chọn ảnh");
+      return;
+    }
     if (!file.type.startsWith("image/")) {
       toast("Vui lòng chọn tệp ảnh");
       return;
@@ -200,30 +203,63 @@
     }
 
     try {
-      const source = await createImageBitmap(file);
-      const size = 256;
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const context = canvas.getContext("2d");
-      const scale = Math.max(size / source.width, size / source.height);
-      const width = source.width * scale;
-      const height = source.height * scale;
-      context.drawImage(source, (size - width) / 2, (size - height) / 2, width, height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("read"));
+        reader.readAsDataURL(file);
+      });
+
+      const imageDataUrl = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => {
+          const size = 256;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const context = canvas.getContext("2d");
+          if (!context) {
+            reject(new Error("canvas"));
+            return;
+          }
+          const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+          const width = image.naturalWidth * scale;
+          const height = image.naturalHeight * scale;
+          context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        image.onerror = () => reject(new Error("image"));
+        image.src = dataUrl;
+      });
 
       const list = users();
       const savedUser = list.find((item) => item.username === user.username);
-      if (!savedUser) return;
-      savedUser.avatar = dataUrl;
-      save(list);
+      if (!savedUser) {
+        toast("Không tìm thấy tài khoản để lưu ảnh");
+        return;
+      }
+      savedUser.avatar = imageDataUrl;
+      try {
+        save(list);
+      } catch {
+        toast("Dung lượng trình duyệt đã đầy");
+        return;
+      }
       renderProfile();
       toast("Đã thay đổi ảnh đại diện");
-    } catch {
-      toast("Không thể đọc ảnh đã chọn");
+    } catch (error) {
+      toast(error.message === "canvas" ? "Trình duyệt không hỗ trợ xử lý ảnh" : "Không thể đọc ảnh đã chọn");
     } finally {
       event.target.value = "";
     }
+  });
+
+  document.getElementById("changeAvatarButton").addEventListener("click", () => {
+    if (!current()) {
+      toast("Hãy đăng nhập trước khi đổi ảnh");
+      return;
+    }
+    document.getElementById("avatarInput").click();
   });
 
   renderProfile();
