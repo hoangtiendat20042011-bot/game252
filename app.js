@@ -115,6 +115,226 @@ document.querySelectorAll(".category-card").forEach((button) => {
     button.classList.add("active");
     activeCategory = button.dataset.category;
     renderGames();
+
+    const AUTH_USERS_KEY = "game252-users";
+    const AUTH_CURRENT_KEY = "game252-current";
+    const authDialog = document.getElementById("authDialog");
+    const profileButton = document.getElementById("profileButton");
+    let recoveryContext = null;
+
+    function getAuthUsers() {
+      try {
+        return JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveAuthUsers(users) {
+      localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+    }
+
+    function getCurrentUser() {
+      const username = localStorage.getItem(AUTH_CURRENT_KEY);
+      if (!username) return null;
+      return getAuthUsers().find((user) => user.username === username) || null;
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function hashPassword(password, saltHex) {
+      const encoder = new TextEncoder();
+      const salt = saltHex
+        ? new Uint8Array(saltHex.match(/.{1,2}/g).map((byte) => parseInt(byte, 16)))
+        : crypto.getRandomValues(new Uint8Array(16));
+      const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" },
+        keyMaterial,
+        256
+      );
+      return { salt: bytesToHex(salt), hash: bytesToHex(new Uint8Array(bits)) };
+    }
+
+    function setAuthTab(tabName) {
+      document.querySelectorAll(".auth-tab").forEach((tab) =>
+        tab.classList.toggle("active", tab.dataset.authTab === tabName)
+      );
+      document.querySelectorAll(".auth-form").forEach((form) =>
+        form.classList.toggle("active", form.dataset.authForm === tabName)
+      );
+    }
+
+    function renderProfile() {
+      const user = getCurrentUser();
+      const guestAuth = document.getElementById("guestAuth");
+      const accountPanel = document.getElementById("accountPanel");
+
+      if (!user) {
+        guestAuth.hidden = false;
+        accountPanel.hidden = true;
+        profileButton.textContent = "G";
+        profileButton.setAttribute("aria-label", "Đăng nhập hoặc đăng ký");
+        return;
+      }
+
+      guestAuth.hidden = true;
+      accountPanel.hidden = false;
+      const initial = user.name.trim().charAt(0).toUpperCase() || "G";
+      profileButton.textContent = initial;
+      profileButton.setAttribute("aria-label", `Tài khoản ${user.name}`);
+      document.getElementById("accountAvatar").textContent = initial;
+      document.getElementById("accountName").textContent = user.name;
+      document.getElementById("accountEmail").textContent = user.email;
+      document.getElementById("accountGames").textContent = user.played || 0;
+      document.getElementById("accountLevel").textContent = Math.max(1, Math.floor((user.played || 0) / 5) + 1);
+    }
+
+    profileButton.addEventListener("click", () => {
+      renderProfile();
+      setAuthTab("login");
+      authDialog.showModal();
+    });
+
+    document.getElementById("closeAuth").addEventListener("click", () => authDialog.close());
+    authDialog.addEventListener("click", (event) => {
+      if (event.target === authDialog) authDialog.close();
+    });
+
+    document.querySelectorAll(".auth-tab").forEach((tab) => {
+      tab.addEventListener("click", () => setAuthTab(tab.dataset.authTab));
+    });
+
+    document.querySelectorAll("[data-switch-auth]").forEach((button) => {
+      button.addEventListener("click", () => setAuthTab(button.dataset.switchAuth));
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = document.getElementById("registerName").value.trim();
+      const username = document.getElementById("registerUsername").value.trim().toLowerCase();
+      const email = document.getElementById("registerEmail").value.trim().toLowerCase();
+      const password = document.getElementById("registerPassword").value;
+      const users = getAuthUsers();
+
+      if (users.some((user) => user.username === username)) {
+        showToast("Tài khoản đã tồn tại");
+        return;
+      }
+      if (users.some((user) => user.email === email)) {
+        showToast("Email đã được sử dụng");
+        return;
+      }
+
+      const credentials = await hashPassword(password);
+      users.push({ name, username, email, salt: credentials.salt, hash: credentials.hash, played: 0 });
+      saveAuthUsers(users);
+      localStorage.setItem(AUTH_CURRENT_KEY, username);
+      event.currentTarget.reset();
+      renderProfile();
+      showToast("Tạo tài khoản thành công");
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const identity = document.getElementById("loginIdentity").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      const user = getAuthUsers().find((item) =>
+        item.username === identity || item.email === identity
+      );
+
+      if (!user) {
+        showToast("Không tìm thấy tài khoản");
+        return;
+      }
+
+      const credentials = await hashPassword(password, user.salt);
+      if (credentials.hash !== user.hash) {
+        showToast("Mật khẩu không chính xác");
+        return;
+      }
+
+      localStorage.setItem(AUTH_CURRENT_KEY, user.username);
+      event.currentTarget.reset();
+      renderProfile();
+      showToast(`Xin chào, ${user.name}`);
+    });
+
+    document.getElementById("recoverForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const email = document.getElementById("recoverEmail").value.trim().toLowerCase();
+      const user = getAuthUsers().find((item) => item.email === email);
+
+      if (!user) {
+        showToast("Không tìm thấy email trong tài khoản này");
+        return;
+      }
+
+      recoveryContext = {
+        username: user.username,
+        code: String(Math.floor(100000 + Math.random() * 900000))
+      };
+      document.getElementById("recoverEmailStep").hidden = true;
+      document.getElementById("recoverCodeStep").hidden = false;
+      showToast(`Mã khôi phục tạm thời: ${recoveryContext.code}`);
+    });
+
+    document.getElementById("finishRecovery").addEventListener("click", async () => {
+      if (!recoveryContext) return;
+      const code = document.getElementById("recoverCode").value.trim();
+      const password = document.getElementById("recoverPassword").value;
+
+      if (code !== recoveryContext.code) {
+        showToast("Mã khôi phục không chính xác");
+        return;
+      }
+      if (password.length < 8) {
+        showToast("Mật khẩu mới tối thiểu 8 ký tự");
+        return;
+      }
+
+      const users = getAuthUsers();
+      const user = users.find((item) => item.username === recoveryContext.username);
+      if (!user) return;
+      const credentials = await hashPassword(password);
+      user.salt = credentials.salt;
+      user.hash = credentials.hash;
+      saveAuthUsers(users);
+      recoveryContext = null;
+      document.getElementById("recoverEmailStep").hidden = false;
+      document.getElementById("recoverCodeStep").hidden = true;
+      document.getElementById("recoverForm").reset();
+      setAuthTab("login");
+      showToast("Đặt lại mật khẩu thành công");
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", () => {
+      localStorage.removeItem(AUTH_CURRENT_KEY);
+      renderProfile();
+      setAuthTab("login");
+      showToast("Đã đăng xuất");
+    });
+
+    function openGame(name) {
+      const currentUser = getCurrentUser();
+      if (currentUser) {
+        const users = getAuthUsers();
+        const user = users.find((item) => item.username === currentUser.username);
+        if (user) {
+          user.played = (user.played || 0) + 1;
+          saveAuthUsers(users);
+          renderProfile();
+        }
+      }
+      const game = games.find((item) => item.name === name) || games[0];
+      document.getElementById("dialogCategory").textContent = game.category;
+      document.getElementById("dialogTitle").textContent = game.name;
+      startTicTacToe();
+      gameDialog.showModal();
+    }
+
   });
 });
 

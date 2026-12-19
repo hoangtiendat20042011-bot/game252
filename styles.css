@@ -547,3 +547,66 @@ body.light .hero-description { color: #73798a; }
   .tic-game { grid-template-columns: repeat(3, 78px); }
   .tic-cell { width: 78px; height: 78px; }
 }
+
+.auth-dialog {
+  width: min(820px, calc(100% - 24px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 30px 100px rgba(0,0,0,0.62);
+}
+.auth-dialog::backdrop { background: rgba(3,4,10,0.78); backdrop-filter: blur(8px); }
+.auth-shell { display: grid; grid-template-columns: 38% 62%; min-height: 520px; }
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 38px;
+  border-right: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(53,215,240,0.15), transparent 12rem),
+    linear-gradient(145deg, rgba(118,87,255,0.18), rgba(255,255,255,0.025));
+}
+.auth-brand .brand-icon { width: 44px; height: 44px; }
+.auth-brand p { margin: 18px 0 8px; color: var(--cyan); font-family: "Chakra Petch", sans-serif; font-size: 12px; font-weight: 800; }
+.auth-brand h2 { margin: 0 0 12px; font-family: "Chakra Petch", sans-serif; font-size: 28px; line-height: 1.08; }
+.auth-brand span { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.auth-content { position: relative; padding: 30px 34px; }
+.auth-close { position: absolute; z-index: 3; right: 18px; top: 18px; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--muted); font-size: 20px; }
+.auth-tabs { display: flex; gap: 4px; margin: 0 42px 26px 0; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); }
+.auth-tab { flex: 1; height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 800; }
+.auth-tab.active { background: var(--purple); color: white; box-shadow: 0 8px 22px rgba(118,87,255,0.24); }
+.auth-form { display: none; }
+.auth-form.active { display: grid; gap: 14px; }
+.auth-heading p { margin: 0 0 4px; color: var(--cyan); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.auth-heading h2 { margin: 0 0 4px; font-family: "Chakra Petch", sans-serif; font-size: 24px; }
+.auth-form label { display: grid; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.auth-form input { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 10px; outline: 0; background: var(--surface-2); color: var(--text); padding: 0 12px; }
+.auth-form input:focus { border-color: rgba(53,215,240,0.55); box-shadow: 0 0 0 3px rgba(53,215,240,0.06); }
+.auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auth-submit { height: 44px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #7459ed, #5579ef); color: white; font-size: 12px; font-weight: 800; box-shadow: 0 12px 24px rgba(118,87,255,0.18); }
+.auth-submit.danger { background: rgba(255,90,157,0.14); color: #ff75a9; border: 1px solid rgba(255,90,157,0.22); box-shadow: none; }
+.auth-link { border: 0; background: transparent; color: var(--cyan); font-size: 11px; font-weight: 700; }
+.account-panel { min-height: 460px; display: grid; align-content: center; justify-items: center; text-align: center; }
+.account-avatar { width: 82px; height: 82px; display: grid; place-items: center; border: 4px solid rgba(53,215,240,0.12); border-radius: 50%; background: linear-gradient(135deg, #7459ed, #35cce8); color: white; font-family: "Chakra Petch", sans-serif; font-size: 32px; font-weight: 800; }
+.account-heading { margin: 14px 0 20px; }
+.account-heading p { margin: 0 0 4px; color: var(--green); font-size: 9px; font-weight: 800; text-transform: uppercase; }
+.account-heading h2 { margin: 0; font-family: "Chakra Petch", sans-serif; }
+.account-heading span { color: var(--muted); font-size: 11px; }
+.account-stats { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.account-stats div { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.account-stats strong { font-family: "Chakra Petch", sans-serif; font-size: 20px; }
+.account-stats span { color: var(--muted); font-size: 9px; }
+
+@media (max-width: 680px) {
+  .auth-shell { grid-template-columns: 1fr; min-height: 0; }
+  .auth-brand { display: none; }
+  .auth-content { min-height: 520px; padding: 24px 18px; }
+  .auth-tabs { margin-right: 42px; }
+  .auth-tab { font-size: 10px; }
+  .auth-grid { grid-template-columns: 1fr; }
+  .profile-button { display: grid; }
+}
