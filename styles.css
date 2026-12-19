@@ -610,3 +610,224 @@ body.light .hero-description { color: #73798a; }
   .auth-grid { grid-template-columns: 1fr; }
   .profile-button { display: grid; }
 }
+
+/* Refined visual system */
+:root {
+  --glass: rgba(17, 19, 29, 0.78);
+  --line-bright: rgba(255,255,255,0.12);
+}
+
+body {
+  background:
+    radial-gradient(circle at 50% -20%, rgba(123,92,255,0.20), transparent 32rem),
+    radial-gradient(circle at 100% 45%, rgba(53,215,240,0.06), transparent 20rem),
+    #08090e;
+}
+
+.topbar {
+  height: 70px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  background: rgba(8,9,14,0.84);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.16);
+}
+
+.brand-icon {
+  background: linear-gradient(135deg, #6f54e8, #273c91);
+  box-shadow: 0 8px 24px rgba(111,84,232,0.22);
+}
+
+.nav { gap: 28px; }
+.nav-link { height: 70px; transition: color 0.2s; }
+.nav-link:hover { color: var(--text); }
+.nav-link.active::after { width: 28px; left: 50%; right: auto; transform: translateX(-50%); }
+
+.search-box {
+  border-color: transparent;
+  background: rgba(255,255,255,0.055);
+  box-shadow: inset 0 1px rgba(255,255,255,0.04);
+}
+.icon-button, .profile-button {
+  border-color: transparent;
+  background: rgba(255,255,255,0.055);
+}
+.profile-button {
+  background: linear-gradient(135deg, #8067ed, #43bde1);
+  box-shadow: 0 8px 24px rgba(85,121,235,0.20);
+}
+
+main { width: min(1160px, calc(100% - 64px)); }
+
+.hero {
+  min-height: 400px;
+  margin-top: 24px;
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 24px;
+  background:
+    linear-gradient(90deg, rgba(8,9,14,0.96) 0%, rgba(8,9,14,0.68) 58%, rgba(59,43,120,0.18) 100%),
+    radial-gradient(circle at 78% 45%, #303060 0%, #15172b 42%, #11131b 72%);
+  box-shadow: 0 30px 70px rgba(0,0,0,0.30);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, transparent 58%, rgba(53,215,240,0.04) 58.2%, transparent 58.5%),
+    linear-gradient(115deg, transparent 64%, rgba(118,87,255,0.06) 64.2%, transparent 64.5%);
+  pointer-events: none;
+}
+.hero-copy { padding-left: 6.5%; }
+.hero h1 { max-width: 560px; font-size: clamp(42px, 5vw, 64px); }
+.hero-description { max-width: 390px; color: #aab0bf; }
+.primary-button { min-width: 132px; justify-content: center; }
+.secondary-button { background: rgba(255,255,255,0.035); }
+
+.game-disc {
+  width: 300px;
+  height: 300px;
+  transform: translate(-36%, -50%);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(143,103,255,0.30) 0 22%, rgba(53,215,240,0.06) 42%, transparent 68%);
+  box-shadow: 0 0 100px rgba(118,87,255,0.15);
+}
+.ring-one { width: 250px; height: 250px; }
+.ring-two { width: 205px; height: 205px; }
+.disc-core { width: 146px; height: 146px; border-width: 10px; }
+.disc-core span { width: 76px; height: 76px; }
+
+.floating-card {
+  min-width: 155px;
+  border-color: rgba(255,255,255,0.10);
+  background: rgba(15,17,26,0.82);
+  box-shadow: 0 18px 44px rgba(0,0,0,0.36);
+}
+.card-a { top: 16%; right: 6%; }
+.card-b { bottom: 12%; left: 6%; }
+
+.category-section, .games-section { margin-top: 38px; }
+.section-heading { margin-bottom: 14px; }
+.section-heading h2 { font-size: 24px; }
+.text-button { border-color: transparent; background: transparent; }
+
+.categories { gap: 10px; }
+.category-card {
+  min-height: 88px;
+  grid-template-columns: 48px 1fr;
+  border-color: rgba(255,255,255,0.07);
+  background: rgba(255,255,255,0.035);
+  box-shadow: inset 0 1px rgba(255,255,255,0.025);
+}
+.category-card.active {
+  border-color: rgba(53,215,240,0.28);
+  background: linear-gradient(145deg, rgba(118,87,255,0.18), rgba(53,215,240,0.055));
+  box-shadow: 0 14px 34px rgba(0,0,0,0.14);
+}
+
+.game-grid { gap: 16px; }
+.game-card {
+  border-color: rgba(255,255,255,0.075);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018));
+  box-shadow: 0 12px 32px rgba(0,0,0,0.16);
+}
+.game-card:hover {
+  transform: translateY(-8px) scale(1.008);
+  border-color: rgba(139,112,255,0.48);
+  box-shadow: 0 24px 55px rgba(0,0,0,0.36);
+}
+.game-cover { height: 168px; }
+.game-cover-inner { overflow: hidden; }
+.game-cover-inner::before {
+  width: 150px;
+  height: 150px;
+  border-color: rgba(255,255,255,0.10);
+  box-shadow: 0 0 60px rgba(255,255,255,0.06);
+}
+.game-cover-inner::after { width: 94px; height: 94px; }
+.game-cover-inner span {
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  font-size: 40px;
+  background: rgba(7,8,13,0.34);
+  box-shadow: 0 20px 44px rgba(0,0,0,0.32);
+}
+.game-badge {
+  font-size: 8px;
+  letter-spacing: 0.8px;
+  background: rgba(6,7,12,0.62);
+  backdrop-filter: blur(10px);
+}
+.game-info { padding: 12px 12px 13px; }
+.game-info h3 { font-size: 14px; }
+.game-meta { border-top: 1px solid rgba(255,255,255,0.055); padding-top: 9px; }
+.play-card {
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(92,112,244,0.22);
+}
+
+.auth-dialog {
+  border-radius: 22px;
+  overflow: hidden;
+  background: rgba(17,19,29,0.96);
+  backdrop-filter: blur(20px);
+}
+.auth-shell { min-height: 500px; }
+.auth-brand {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(53,215,240,0.18), transparent 12rem),
+    linear-gradient(145deg, rgba(118,87,255,0.22), rgba(13,15,24,0.92));
+}
+.auth-tabs {
+  border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+}
+.auth-tab.active {
+  background: linear-gradient(135deg, #7660ec, #5e73e9);
+  box-shadow: 0 9px 24px rgba(118,87,255,0.24);
+}
+.auth-form input {
+  background: rgba(255,255,255,0.045);
+  border-color: rgba(255,255,255,0.09);
+}
+.auth-submit {
+  background: linear-gradient(135deg, #7761ed, #5578ed);
+  box-shadow: 0 12px 28px rgba(118,87,255,0.20);
+}
+
+body.light {
+  background: radial-gradient(circle at 50% -20%, rgba(123,92,255,0.12), transparent 30rem), #f2f4f8;
+}
+body.light .topbar { background: rgba(255,255,255,0.88); }
+body.light .hero { background: linear-gradient(90deg, rgba(255,255,255,0.98), rgba(238,235,255,0.94)); }
+body.light .game-card,
+body.light .category-card { background: rgba(255,255,255,0.82); }
+
+@media (max-width: 680px) {
+  .topbar { height: 64px; }
+  main { width: calc(100% - 24px); }
+  .hero { min-height: 480px; margin-top: 12px; border-radius: 20px; }
+  .hero-copy { padding: 30px 20px 0; }
+  .hero h1 { font-size: 36px; }
+  .hero-description { max-width: 300px; }
+  .hero-art { inset: 210px 0 0 28%; }
+  .game-disc { width: 210px; height: 210px; }
+  .ring-one { width: 178px; height: 178px; }
+  .ring-two { width: 142px; height: 142px; }
+  .disc-core { width: 104px; height: 104px; }
+  .disc-core span { width: 58px; height: 58px; font-size: 30px; }
+  .card-a { transform: scale(0.88); transform-origin: right top; }
+  .categories { grid-template-columns: repeat(5, 126px); }
+  .category-card { min-height: 78px; }
+  .game-grid { gap: 8px; }
+  .game-cover { height: 118px; }
+  .game-cover-inner span { width: 68px; height: 68px; font-size: 34px; }
+  .game-info h3 { font-size: 12px; }
+  .game-meta { padding-top: 7px; }
+  .section-heading { margin-bottom: 12px; }
+  .category-section, .games-section { margin-top: 28px; }
+  .auth-dialog { max-height: calc(100vh - 20px); }
+  .auth-shell { min-height: 480px; }
+}
