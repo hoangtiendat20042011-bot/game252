@@ -189,7 +189,11 @@
         </div>
 
         <div class="account-panel" id="accountPanel" hidden>
-          <div class="account-avatar" id="accountAvatar">G</div>
+          <label class="account-avatar" id="accountAvatarLabel" for="avatarInput" title="Thay đổi ảnh đại diện">
+            <span id="accountAvatar">G</span>
+            <input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <b>Đổi ảnh</b>
+          </label>
           <div class="account-heading">
             <p>Đang đăng nhập</p>
             <h2 id="accountName">Gamer</h2>
@@ -207,6 +211,6 @@
 
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js?v=auth-2"></script>
-  <script src="auth.js?v=game252-auth-1"></script>
+  <script src="auth.js?v=game252-avatar-1"></script>
 </body>
 </html>

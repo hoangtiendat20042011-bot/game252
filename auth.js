@@ -80,8 +80,13 @@
     guest.hidden = true;
     account.hidden = false;
     const initial = user.name.charAt(0).toUpperCase();
-    profile.textContent = initial;
-    document.getElementById("accountAvatar").textContent = initial;
+    if (user.avatar) {
+      profile.innerHTML = `<img src="${user.avatar}" alt="${user.name}">`;
+      document.getElementById("accountAvatar").innerHTML = `<img src="${user.avatar}" alt="${user.name}">`;
+    } else {
+      profile.textContent = initial;
+      document.getElementById("accountAvatar").textContent = initial;
+    }
     document.getElementById("accountName").textContent = user.name;
     document.getElementById("accountEmail").textContent = user.email;
     document.getElementById("accountGames").textContent = user.played || 0;
@@ -179,6 +184,46 @@
     renderProfile();
     switchTab("login");
     toast("Đã đăng xuất");
+  });
+
+  document.getElementById("avatarInput").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    const user = current();
+    if (!file || !user) return;
+    if (!file.type.startsWith("image/")) {
+      toast("Vui lòng chọn tệp ảnh");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast("Ảnh tối đa 5 MB");
+      return;
+    }
+
+    try {
+      const source = await createImageBitmap(file);
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext("2d");
+      const scale = Math.max(size / source.width, size / source.height);
+      const width = source.width * scale;
+      const height = source.height * scale;
+      context.drawImage(source, (size - width) / 2, (size - height) / 2, width, height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+      const list = users();
+      const savedUser = list.find((item) => item.username === user.username);
+      if (!savedUser) return;
+      savedUser.avatar = dataUrl;
+      save(list);
+      renderProfile();
+      toast("Đã thay đổi ảnh đại diện");
+    } catch {
+      toast("Không thể đọc ảnh đã chọn");
+    } finally {
+      event.target.value = "";
+    }
   });
 
   renderProfile();
