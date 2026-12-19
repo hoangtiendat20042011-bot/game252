@@ -677,17 +677,6 @@ body.light .hero-description { color: #73798a; }
 .account-heading p { margin: 0 0 4px; color: var(--green); font-size: 9px; font-weight: 800; text-transform: uppercase; }
 .account-heading h2 { margin: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Chakra Petch", sans-serif; }
 .account-heading span { display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11px; }
-.account-panel::after {
-  content: "Hồ sơ";
-  grid-row: 1;
-  grid-column: 3;
-  align-self: start;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
 .account-stats {
   grid-row: 2;
   grid-column: 1 / 4;
