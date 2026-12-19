@@ -192,6 +192,13 @@ document.querySelectorAll(".category-card").forEach((button) => {
       document.getElementById("accountLevel").textContent = Math.max(1, Math.floor((user.played || 0) / 5) + 1);
     }
 
+    function openAccountDialog() {
+      renderProfile();
+      setAuthTab("login");
+      const dialog = document.getElementById("authDialog");
+      if (!dialog.open) dialog.showModal();
+    }
+
     profileButton.addEventListener("click", () => {
       renderProfile();
       setAuthTab("login");
