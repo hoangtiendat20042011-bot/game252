@@ -123,6 +123,7 @@
 
   document.getElementById("registerForm").addEventListener("submit", async (event) => {
     event.preventDefault();
+    const form = event.currentTarget;
     const name = document.getElementById("registerName").value.trim();
     const username = document.getElementById("registerUsername").value.trim().toLowerCase();
     const email = document.getElementById("registerEmail").value.trim().toLowerCase();
@@ -135,13 +136,14 @@
     list.push({ name, username, email, salt: credentials.salt, hash: credentials.hash, played: 0 });
     save(list);
     localStorage.setItem(currentKey, username);
-    event.currentTarget.reset();
+    form.reset();
     renderProfile();
     toast("Tạo tài khoản thành công");
   });
 
   document.getElementById("loginForm").addEventListener("submit", async (event) => {
     event.preventDefault();
+    const form = event.currentTarget;
     const identity = document.getElementById("loginIdentity").value.trim().toLowerCase();
     const password = document.getElementById("loginPassword").value;
     const user = users().find((item) => item.username === identity || item.email === identity);
@@ -149,7 +151,7 @@
     const credentials = await passwordHash(password, user.salt);
     if (credentials.hash !== user.hash) return toast("Mật khẩu không chính xác");
     localStorage.setItem(currentKey, user.username);
-    event.currentTarget.reset();
+    form.reset();
     renderProfile();
     toast(`Xin chào, ${user.name}`);
   });
