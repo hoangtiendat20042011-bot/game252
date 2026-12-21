@@ -658,6 +658,7 @@ body.light .hero-description { color: #73798a; }
   column-gap: 14px;
   text-align: left;
 }
+.account-panel[hidden] { display: none; }
 .account-avatar {
   grid-row: 1;
   grid-column: 1;
