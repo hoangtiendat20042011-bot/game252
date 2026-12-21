@@ -5,6 +5,7 @@
   const currentKey = "game252-current";
   const dialog = document.getElementById("authDialog");
   const profile = document.getElementById("profileButton");
+  const heroAvatar = document.getElementById("heroAvatar");
   let recovery = null;
 
   function users() {
@@ -74,6 +75,7 @@
       guest.hidden = false;
       account.hidden = true;
       profile.textContent = "G";
+      heroAvatar.textContent = "G";
       return;
     }
 
@@ -83,9 +85,14 @@
     if (user.avatar) {
       profile.innerHTML = `<img src="${user.avatar}" alt="${user.name}">`;
       document.getElementById("accountAvatar").innerHTML = `<img src="${user.avatar}" alt="${user.name}">`;
+      const image = document.createElement("img");
+      image.src = user.avatar;
+      image.alt = "";
+      heroAvatar.replaceChildren(image);
     } else {
       profile.textContent = initial;
       document.getElementById("accountAvatar").textContent = initial;
+      heroAvatar.textContent = initial;
     }
     document.getElementById("accountName").textContent = user.name;
     document.getElementById("accountEmail").textContent = user.email;

@@ -1,18 +1,20 @@
+"use strict";
+
 const games = [
-  { name: "Cyber Clash", category: "Hành động", cover: "cover-purple", icon: "⚔", rating: "4.9", players: "12K", playable: "tic" },
-  { name: "Neon Drift", category: "Đua xe", cover: "cover-cyan", icon: "◆", rating: "4.8", players: "8.4K", playable: "tic" },
-  { name: "Shadow Arena", category: "Hành động", cover: "cover-red", icon: "✦", rating: "4.7", players: "9.1K", playable: "tic" },
-  { name: "Puzzle Matrix", category: "Câu đố", cover: "cover-yellow", icon: "◎", rating: "4.9", players: "15K", playable: "tic" },
-  { name: "Battle Tactics", category: "Chiến thuật", cover: "cover-green", icon: "♟", rating: "4.6", players: "6.7K", playable: "tic" },
-  { name: "Rocket League Mini", category: "Thể thao", cover: "cover-cyan", icon: "⚽", rating: "4.8", players: "10K", playable: "tic" },
-  { name: "Galaxy Runner", category: "Hành động", cover: "cover-purple", icon: "▲", rating: "4.5", players: "5.3K", playable: "tic" },
-  { name: "Block Master", category: "Câu đố", cover: "cover-yellow", icon: "■", rating: "4.7", players: "11K", playable: "tic" }
+  { name: "Tiến Lên Miền Nam", category: "Bài lá", cover: "cover-green", icon: "♠", rating: "4.9", players: "12K" },
+  { name: "Neon Drift", category: "Đua xe", cover: "cover-cyan", icon: "◆", rating: "4.8", players: "8.4K" },
+  { name: "Shadow Arena", category: "Hành động", cover: "cover-red", icon: "✦", rating: "4.7", players: "9.1K" },
+  { name: "Puzzle Matrix", category: "Câu đố", cover: "cover-yellow", icon: "◎", rating: "4.9", players: "15K" },
+  { name: "Battle Tactics", category: "Chiến thuật", cover: "cover-green", icon: "♟", rating: "4.6", players: "6.7K" },
+  { name: "Rocket League Mini", category: "Thể thao", cover: "cover-cyan", icon: "⚽", rating: "4.8", players: "10K" },
+  { name: "Galaxy Runner", category: "Hành động", cover: "cover-purple", icon: "▲", rating: "4.5", players: "5.3K" },
+  { name: "Block Master", category: "Câu đố", cover: "cover-yellow", icon: "■", rating: "4.7", players: "11K" }
 ];
 
 const gameGrid = document.getElementById("gameGrid");
 const searchInput = document.getElementById("searchInput");
 const gameDialog = document.getElementById("gameDialog");
-let activeCategory = "Tất cả";
+let activeGameTimer = null;
 
 function showToast(message) {
   const toast = document.getElementById("toast");
@@ -25,8 +27,7 @@ function showToast(message) {
 function renderGames() {
   const query = searchInput.value.trim().toLowerCase();
   const visible = games.filter((game) =>
-    (activeCategory === "Tất cả" || game.category === activeCategory) &&
-    (!query || `${game.name} ${game.category}`.toLowerCase().includes(query))
+    !query || `${game.name} ${game.category}`.toLowerCase().includes(query)
   );
 
   gameGrid.innerHTML = visible.map((game, index) => `
@@ -56,21 +57,369 @@ function renderGames() {
 }
 
 function openGame(name) {
+  clearTimeout(activeGameTimer);
   const game = games.find((item) => item.name === name) || games[0];
   document.getElementById("dialogCategory").textContent = game.category;
   document.getElementById("dialogTitle").textContent = game.name;
-  startTicTacToe();
+  if (game.name === "Tiến Lên Miền Nam") {
+    renderTienLenHome();
+  } else {
+    startTicTacToe();
+  }
   gameDialog.showModal();
 }
 
+function renderTienLenHome() {
+  const stage = document.getElementById("gameStage");
+  stage.innerHTML = `
+    <section class="tienlen-home">
+      <div class="tienlen-emblem" aria-hidden="true">♠</div>
+      <p class="tienlen-kicker">BÀI LÁ VIỆT NAM</p>
+      <h3>TIẾN LÊN <span>MIỀN NAM</span></h3>
+      <p class="tienlen-intro">Đấu với 3 người chơi máy. Chọn bài hợp lệ, chặn lượt và đánh hết 13 lá trước.</p>
+      <div class="tienlen-rules">
+        <span>4 người · 52 lá</span>
+        <span>3♠ đi trước</span>
+        <span>Đơn · đôi · sám · sảnh</span>
+      </div>
+      <button class="tienlen-start" type="button" data-tienlen-start>Bắt đầu chơi <span>→</span></button>
+      <p class="tienlen-hint">Luật cơ bản Tiến Lên Miền Nam; không cược tiền.</p>
+    </section>
+  `;
+  stage.querySelector("[data-tienlen-start]").addEventListener("click", startTienLen);
+}
+
+function startTienLen() {
+  const stage = document.getElementById("gameStage");
+  clearTimeout(activeGameTimer);
+  const suits = [
+    { id: "S", label: "♠", order: 0, red: false },
+    { id: "C", label: "♣", order: 1, red: false },
+    { id: "D", label: "♦", order: 2, red: true },
+    { id: "H", label: "♥", order: 3, red: true }
+  ];
+  const ranks = ["3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2"];
+  const names = ["Bạn", "Máy 1", "Máy 2", "Máy 3"];
+  const openingCardId = "0-S";
+  const state = {
+    hands: [[], [], [], []],
+    currentPlayer: 0,
+    leader: null,
+    currentPlay: null,
+    trickPlays: [],
+    passes: 0,
+    firstMove: true,
+    selected: new Set(),
+    winner: null,
+    message: ""
+  };
+
+  function cardPower(card) {
+    return card.rank * 4 + suits.find((suit) => suit.id === card.suit).order;
+  }
+
+  function sortCards(cards) {
+    return cards.sort((a, b) => cardPower(a) - cardPower(b));
+  }
+
+  function cardText(card) {
+    return `${ranks[card.rank]}${suits.find((suit) => suit.id === card.suit).label}`;
+  }
+
+  function cardContents(card) {
+    const suit = suits.find((item) => item.id === card.suit);
+    return `<span class="tl-card-rank">${ranks[card.rank]}</span><span class="tl-card-suit ${suit.red ? "red" : ""}">${suit.label}</span>`;
+  }
+
+  function cardFace(card) {
+    const suit = suits.find((item) => item.id === card.suit);
+    return `<span class="tl-card ${suit.red ? "red" : ""}">${cardContents(card)}</span>`;
+  }
+
+  function getCombo(cards) {
+    if (!cards.length) return null;
+    const sorted = sortCards([...cards]);
+    if (sorted.length === 1) return { type: "single", length: 1, highCard: sorted[0] };
+
+    const byRank = new Map();
+    sorted.forEach((card) => byRank.set(card.rank, (byRank.get(card.rank) || []).concat(card)));
+    if (byRank.size === 1) {
+      const count = sorted.length;
+      if (count === 2) return { type: "pair", length: count, highCard: sorted[count - 1] };
+      if (count === 3) return { type: "triple", length: count, highCard: sorted[count - 1] };
+      if (count === 4) return { type: "four-kind", length: count, highCard: sorted[count - 1] };
+      return null;
+    }
+
+    const rankValues = [...byRank.keys()].sort((a, b) => a - b);
+    const consecutive = rankValues.every((rank, index) => rank < 12 && (index === 0 || rank === rankValues[index - 1] + 1));
+    if (consecutive && rankValues.length === sorted.length) {
+      return { type: "straight", length: sorted.length, highCard: byRank.get(rankValues[rankValues.length - 1]).slice(-1)[0] };
+    }
+
+    const pairs = [...byRank.values()].every((group) => group.length === 2);
+    if (pairs && sorted.length >= 6 && sorted.length % 2 === 0 && consecutive) {
+      return { type: "pair-run", length: sorted.length, highCard: byRank.get(rankValues[rankValues.length - 1]).slice(-1)[0] };
+    }
+    return null;
+  }
+
+  function beats(candidate, previous) {
+    if (!previous) return true;
+    if (candidate.type === previous.type && candidate.length === previous.length) {
+      return cardPower(candidate.highCard) > cardPower(previous.highCard);
+    }
+    if (previous.type === "single" && previous.highCard.rank === 12) {
+      return candidate.type === "four-kind" || (candidate.type === "pair-run" && candidate.length === 6);
+    }
+    if (previous.type === "pair" && previous.highCard.rank === 12) {
+      return candidate.type === "pair-run" && candidate.length >= 8;
+    }
+    return false;
+  }
+
+  function combinations(cards, size) {
+    const results = [];
+    function collect(start, selected) {
+      if (selected.length === size) {
+        results.push(selected);
+        return;
+      }
+      for (let index = start; index <= cards.length - (size - selected.length); index++) {
+        collect(index + 1, selected.concat(cards[index]));
+      }
+    }
+    collect(0, []);
+    return results;
+  }
+
+  function getPossiblePlays(hand) {
+    const plays = [];
+    const seen = new Set();
+    function add(cards) {
+      const combo = getCombo(cards);
+      if (!combo) return;
+      const key = cards.map((card) => card.id).sort().join(",");
+      if (seen.has(key)) return;
+      seen.add(key);
+      plays.push({ cards, combo });
+    }
+
+    hand.forEach((card) => add([card]));
+    const groups = new Map();
+    hand.forEach((card) => groups.set(card.rank, (groups.get(card.rank) || []).concat(card)));
+    groups.forEach((group) => {
+      for (let size = 2; size <= Math.min(4, group.length); size++) {
+        combinations(group, size).forEach(add);
+      }
+    });
+
+    for (let start = 0; start < 12; start++) {
+      const straight = [];
+      const pairRun = [];
+      for (let rank = start; rank < 12; rank++) {
+        const group = groups.get(rank);
+        if (!group || !group.length) break;
+        straight.push(group[0]);
+        if (straight.length >= 3) add([...straight]);
+        if (group.length < 2) break;
+        pairRun.push(group[0], group[1]);
+        if (pairRun.length >= 6) add([...pairRun]);
+      }
+    }
+    return plays;
+  }
+
+  function comboName(combo) {
+    return {
+      single: "lá lẻ",
+      pair: "đôi",
+      triple: "sám cô",
+      "four-kind": "tứ quý",
+      straight: "sảnh",
+      "pair-run": "đôi thông"
+    }[combo.type];
+  }
+
+  function render() {
+    const isHumanTurn = state.currentPlayer === 0 && state.winner === null;
+    const canPass = Boolean(state.currentPlay) && state.leader !== state.currentPlayer && state.winner === null;
+    const opponents = [1, 2, 3].map((player) => `
+      <div class="tl-opponent ${state.currentPlayer === player ? "active" : ""}">
+        <strong>${names[player]}</strong>
+        <span>${state.hands[player].length} lá</span>
+        <div class="tl-card-backs" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+    `).join("");
+    const playedCards = state.trickPlays.length
+      ? `<div class="tl-trick-log">${state.trickPlays.map((play) => `<div class="tl-last-play"><span>${names[play.player]} · ${comboName(play.combo)}</span><div>${play.cards.map(cardFace).join("")}</div></div>`).join("")}</div>`
+      : '<div class="tl-empty-table">Chưa có bài trên bàn — hãy đánh một bộ hợp lệ.</div>';
+    const hand = state.hands[0].map((card) => `
+      <button class="tl-card-button ${suits.find((suit) => suit.id === card.suit).red ? "red" : ""} ${state.selected.has(card.id) ? "selected" : ""}" type="button" data-tl-card="${card.id}" aria-label="${cardText(card)}" aria-pressed="${state.selected.has(card.id)}" ${isHumanTurn ? "" : "disabled"}>
+        ${cardContents(card)}
+      </button>
+    `).join("");
+    const outcome = state.winner === null ? "" : state.winner === 0 ? "Bạn đã thắng ván bài!" : `${names[state.winner]} đã về nhất.`;
+
+    stage.innerHTML = `
+      <section class="tienlen-table">
+        <div class="tl-opponents">${opponents}</div>
+        <div class="tl-play-area">
+          ${playedCards}
+          <p class="tl-message" role="status" aria-live="polite">${outcome || state.message}</p>
+        </div>
+        <div class="tl-player">
+          <div class="tl-player-heading"><strong>Bài của bạn</strong><span>${state.hands[0].length} lá · Đã chọn: <b data-tl-selected>${state.selected.size}</b></span></div>
+          <div class="tl-hand">${hand}</div>
+          <div class="tl-controls">
+            ${state.winner === null ? `
+              <button class="tl-action primary" type="button" data-tl-play ${isHumanTurn ? "" : "disabled"}>Đánh bài</button>
+              <button class="tl-action" type="button" data-tl-pass ${canPass && isHumanTurn ? "" : "disabled"}>Bỏ lượt</button>
+            ` : `
+              <strong class="tl-result">${outcome}</strong>
+              <button class="tl-action primary" type="button" data-tl-new>Ván mới</button>
+              <button class="tl-action" type="button" data-tl-home>Trang chủ</button>
+            `}
+          </div>
+        </div>
+      </section>
+    `;
+
+    stage.querySelectorAll("[data-tl-card]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const id = button.dataset.tlCard;
+        if (state.selected.has(id)) state.selected.delete(id);
+        else state.selected.add(id);
+        button.classList.toggle("selected", state.selected.has(id));
+        button.setAttribute("aria-pressed", String(state.selected.has(id)));
+        stage.querySelector("[data-tl-selected]").textContent = state.selected.size;
+      });
+    });
+    stage.querySelector("[data-tl-play]")?.addEventListener("click", playHumanCards);
+    stage.querySelector("[data-tl-pass]")?.addEventListener("click", () => passTurn(0));
+    stage.querySelector("[data-tl-new]")?.addEventListener("click", startTienLen);
+    stage.querySelector("[data-tl-home]")?.addEventListener("click", renderTienLenHome);
+  }
+
+  function finishIfEmpty(player) {
+    if (state.hands[player].length === 0) {
+      state.winner = player;
+      state.selected.clear();
+      state.message = "";
+      clearTimeout(activeGameTimer);
+      return true;
+    }
+    return false;
+  }
+
+  function playCards(player, cards, combo) {
+    const ids = new Set(cards.map((card) => card.id));
+    state.hands[player] = state.hands[player].filter((card) => !ids.has(card.id));
+    state.currentPlay = { player, cards, combo };
+    state.trickPlays.push(state.currentPlay);
+    state.leader = player;
+    state.passes = 0;
+    state.firstMove = false;
+    state.selected.clear();
+    if (!finishIfEmpty(player)) {
+      state.currentPlayer = (player + 1) % 4;
+      state.message = `${names[player]} đánh ${comboName(combo)}.`;
+    }
+    render();
+    scheduleCpuTurn();
+  }
+
+  function playHumanCards() {
+    if (state.currentPlayer !== 0 || state.winner !== null) return;
+    const cards = state.hands[0].filter((card) => state.selected.has(card.id));
+    if (!cards.length) {
+      state.message = "Hãy chọn lá bài muốn đánh.";
+      render();
+      return;
+    }
+    const combo = getCombo(cards);
+    if (!combo) {
+      state.message = "Bộ bài chưa hợp lệ. Hãy chọn lá lẻ, đôi, sám, sảnh hoặc đôi thông.";
+      render();
+      return;
+    }
+    if (state.firstMove && !cards.some((card) => card.id === openingCardId)) {
+      state.message = "Lượt đầu tiên phải có lá 3♠.";
+      render();
+      return;
+    }
+    if (!beats(combo, state.currentPlay?.combo)) {
+      state.message = "Bộ bài này chưa chặn được lượt đang có.";
+      render();
+      return;
+    }
+    playCards(0, cards, combo);
+  }
+
+  function passTurn(player) {
+    if (!state.currentPlay || state.leader === player || state.currentPlayer !== player) return;
+    state.passes++;
+    if (state.passes === 3) {
+      state.currentPlayer = state.leader;
+      state.currentPlay = null;
+      state.trickPlays = [];
+      state.passes = 0;
+      state.message = `${names[state.leader]} được mở lượt mới.`;
+    } else {
+      state.currentPlayer = (player + 1) % 4;
+      state.message = `${names[player]} bỏ lượt.`;
+    }
+    state.selected.clear();
+    render();
+    scheduleCpuTurn();
+  }
+
+  function scheduleCpuTurn() {
+    clearTimeout(activeGameTimer);
+    if (state.winner !== null || state.currentPlayer === 0) return;
+    activeGameTimer = setTimeout(playCpuTurn, 600);
+  }
+
+  function playCpuTurn() {
+    const player = state.currentPlayer;
+    let plays = getPossiblePlays(state.hands[player]);
+    if (state.firstMove) plays = plays.filter((play) => play.cards.some((card) => card.id === openingCardId));
+    if (state.currentPlay) plays = plays.filter((play) => beats(play.combo, state.currentPlay.combo));
+
+    plays.sort((a, b) => a.cards.length - b.cards.length || cardPower(a.combo.highCard) - cardPower(b.combo.highCard));
+    if (!plays.length) {
+      passTurn(player);
+      return;
+    }
+    playCards(player, plays[0].cards, plays[0].combo);
+  }
+
+  const deck = [];
+  ranks.forEach((_, rank) => suits.forEach((suit) => deck.push({ id: `${rank}-${suit.id}`, rank, suit: suit.id })));
+  for (let index = deck.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [deck[index], deck[swapIndex]] = [deck[swapIndex], deck[index]];
+  }
+  deck.forEach((card, index) => state.hands[index % 4].push(card));
+  state.hands.forEach(sortCards);
+  state.currentPlayer = state.hands.findIndex((hand) => hand.some((card) => card.id === openingCardId));
+  state.message = state.currentPlayer === 0
+    ? "Bạn có lá 3♠ — hãy chọn bộ bài mở đầu."
+    : `${names[state.currentPlayer]} có lá 3♠ và sẽ đánh trước.`;
+  render();
+  scheduleCpuTurn();
+}
+
 function startTicTacToe() {
+  const gameStage = document.getElementById("gameStage");
+  gameStage.innerHTML = '<div class="tic-game" id="ticGame"></div>';
   const stage = document.getElementById("ticGame");
   let board = Array(9).fill("");
   let finished = false;
 
   function winner() {
-    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    for (const [a,b,c] of lines) {
+    const lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+    for (const [a, b, c] of lines) {
       if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
     }
     return board.every(Boolean) ? "draw" : null;
@@ -89,8 +438,7 @@ function startTicTacToe() {
         const index = Number(cell.dataset.index);
         if (board[index]) return;
         board[index] = "X";
-        const result = winner();
-        if (!result) {
+        if (!winner()) {
           const empty = board.map((value, i) => value ? null : i).filter((value) => value !== null);
           if (empty.length) board[empty[Math.floor(Math.random() * empty.length)]] = "O";
         }
@@ -109,242 +457,6 @@ function startTicTacToe() {
   paint();
 }
 
-document.querySelectorAll(".category-card").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".category-card").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    activeCategory = button.dataset.category;
-    renderGames();
-
-    const AUTH_USERS_KEY = "game252-users";
-    const AUTH_CURRENT_KEY = "game252-current";
-    const authDialog = document.getElementById("authDialog");
-    const profileButton = document.getElementById("profileButton");
-    let recoveryContext = null;
-
-    function getAuthUsers() {
-      try {
-        return JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "[]");
-      } catch {
-        return [];
-      }
-    }
-
-    function saveAuthUsers(users) {
-      localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
-    }
-
-    function getCurrentUser() {
-      const username = localStorage.getItem(AUTH_CURRENT_KEY);
-      if (!username) return null;
-      return getAuthUsers().find((user) => user.username === username) || null;
-    }
-
-    function bytesToHex(bytes) {
-      return Array.from(bytes).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    }
-
-    async function hashPassword(password, saltHex) {
-      const encoder = new TextEncoder();
-      const salt = saltHex
-        ? new Uint8Array(saltHex.match(/.{1,2}/g).map((byte) => parseInt(byte, 16)))
-        : crypto.getRandomValues(new Uint8Array(16));
-      const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-      const bits = await crypto.subtle.deriveBits(
-        { name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" },
-        keyMaterial,
-        256
-      );
-      return { salt: bytesToHex(salt), hash: bytesToHex(new Uint8Array(bits)) };
-    }
-
-    function setAuthTab(tabName) {
-      document.querySelectorAll(".auth-tab").forEach((tab) =>
-        tab.classList.toggle("active", tab.dataset.authTab === tabName)
-      );
-      document.querySelectorAll(".auth-form").forEach((form) =>
-        form.classList.toggle("active", form.dataset.authForm === tabName)
-      );
-    }
-
-    function renderProfile() {
-      const user = getCurrentUser();
-      const guestAuth = document.getElementById("guestAuth");
-      const accountPanel = document.getElementById("accountPanel");
-
-      if (!user) {
-        guestAuth.hidden = false;
-        accountPanel.hidden = true;
-        profileButton.textContent = "G";
-        profileButton.setAttribute("aria-label", "Đăng nhập hoặc đăng ký");
-        return;
-      }
-
-      guestAuth.hidden = true;
-      accountPanel.hidden = false;
-      const initial = user.name.trim().charAt(0).toUpperCase() || "G";
-      profileButton.textContent = initial;
-      profileButton.setAttribute("aria-label", `Tài khoản ${user.name}`);
-      document.getElementById("accountAvatar").textContent = initial;
-      document.getElementById("accountName").textContent = user.name;
-      document.getElementById("accountEmail").textContent = user.email;
-      document.getElementById("accountGames").textContent = user.played || 0;
-      document.getElementById("accountLevel").textContent = Math.max(1, Math.floor((user.played || 0) / 5) + 1);
-    }
-
-    function openAccountDialog() {
-      renderProfile();
-      setAuthTab("login");
-      const dialog = document.getElementById("authDialog");
-      if (!dialog.open) dialog.showModal();
-    }
-
-    profileButton.addEventListener("click", () => {
-      renderProfile();
-      setAuthTab("login");
-      authDialog.showModal();
-    });
-
-    document.getElementById("closeAuth").addEventListener("click", () => authDialog.close());
-    authDialog.addEventListener("click", (event) => {
-      if (event.target === authDialog) authDialog.close();
-    });
-
-    document.querySelectorAll(".auth-tab").forEach((tab) => {
-      tab.addEventListener("click", () => setAuthTab(tab.dataset.authTab));
-    });
-
-    document.querySelectorAll("[data-switch-auth]").forEach((button) => {
-      button.addEventListener("click", () => setAuthTab(button.dataset.switchAuth));
-    });
-
-    document.getElementById("registerForm").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const name = document.getElementById("registerName").value.trim();
-      const username = document.getElementById("registerUsername").value.trim().toLowerCase();
-      const email = document.getElementById("registerEmail").value.trim().toLowerCase();
-      const password = document.getElementById("registerPassword").value;
-      const users = getAuthUsers();
-
-      if (users.some((user) => user.username === username)) {
-        showToast("Tài khoản đã tồn tại");
-        return;
-      }
-      if (users.some((user) => user.email === email)) {
-        showToast("Email đã được sử dụng");
-        return;
-      }
-
-      const credentials = await hashPassword(password);
-      users.push({ name, username, email, salt: credentials.salt, hash: credentials.hash, played: 0 });
-      saveAuthUsers(users);
-      localStorage.setItem(AUTH_CURRENT_KEY, username);
-      event.currentTarget.reset();
-      renderProfile();
-      showToast("Tạo tài khoản thành công");
-    });
-
-    document.getElementById("loginForm").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const identity = document.getElementById("loginIdentity").value.trim().toLowerCase();
-      const password = document.getElementById("loginPassword").value;
-      const user = getAuthUsers().find((item) =>
-        item.username === identity || item.email === identity
-      );
-
-      if (!user) {
-        showToast("Không tìm thấy tài khoản");
-        return;
-      }
-
-      const credentials = await hashPassword(password, user.salt);
-      if (credentials.hash !== user.hash) {
-        showToast("Mật khẩu không chính xác");
-        return;
-      }
-
-      localStorage.setItem(AUTH_CURRENT_KEY, user.username);
-      event.currentTarget.reset();
-      renderProfile();
-      showToast(`Xin chào, ${user.name}`);
-    });
-
-    document.getElementById("recoverForm").addEventListener("submit", (event) => {
-      event.preventDefault();
-      const email = document.getElementById("recoverEmail").value.trim().toLowerCase();
-      const user = getAuthUsers().find((item) => item.email === email);
-
-      if (!user) {
-        showToast("Không tìm thấy email trong tài khoản này");
-        return;
-      }
-
-      recoveryContext = {
-        username: user.username,
-        code: String(Math.floor(100000 + Math.random() * 900000))
-      };
-      document.getElementById("recoverEmailStep").hidden = true;
-      document.getElementById("recoverCodeStep").hidden = false;
-      showToast(`Mã khôi phục tạm thời: ${recoveryContext.code}`);
-    });
-
-    document.getElementById("finishRecovery").addEventListener("click", async () => {
-      if (!recoveryContext) return;
-      const code = document.getElementById("recoverCode").value.trim();
-      const password = document.getElementById("recoverPassword").value;
-
-      if (code !== recoveryContext.code) {
-        showToast("Mã khôi phục không chính xác");
-        return;
-      }
-      if (password.length < 8) {
-        showToast("Mật khẩu mới tối thiểu 8 ký tự");
-        return;
-      }
-
-      const users = getAuthUsers();
-      const user = users.find((item) => item.username === recoveryContext.username);
-      if (!user) return;
-      const credentials = await hashPassword(password);
-      user.salt = credentials.salt;
-      user.hash = credentials.hash;
-      saveAuthUsers(users);
-      recoveryContext = null;
-      document.getElementById("recoverEmailStep").hidden = false;
-      document.getElementById("recoverCodeStep").hidden = true;
-      document.getElementById("recoverForm").reset();
-      setAuthTab("login");
-      showToast("Đặt lại mật khẩu thành công");
-    });
-
-    document.getElementById("logoutButton").addEventListener("click", () => {
-      localStorage.removeItem(AUTH_CURRENT_KEY);
-      renderProfile();
-      setAuthTab("login");
-      showToast("Đã đăng xuất");
-    });
-
-    function openGame(name) {
-      const currentUser = getCurrentUser();
-      if (currentUser) {
-        const users = getAuthUsers();
-        const user = users.find((item) => item.username === currentUser.username);
-        if (user) {
-          user.played = (user.played || 0) + 1;
-          saveAuthUsers(users);
-          renderProfile();
-        }
-      }
-      const game = games.find((item) => item.name === name) || games[0];
-      document.getElementById("dialogCategory").textContent = game.category;
-      document.getElementById("dialogTitle").textContent = game.name;
-      startTicTacToe();
-      gameDialog.showModal();
-    }
-
-  });
-});
-
 searchInput.addEventListener("input", renderGames);
 
 document.getElementById("themeButton").addEventListener("click", () => {
@@ -357,31 +469,24 @@ document.querySelectorAll(".nav-link").forEach((button) => {
     document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
     button.classList.add("active");
     if (button.dataset.section === "trending") {
-      activeCategory = "Tất cả";
-      renderGames();
       showToast("Đang xem game xu hướng");
     } else if (button.dataset.section === "new") {
       showToast("Kho game mới nhất");
-    } else {
-      document.querySelector(".games-section").scrollIntoView({ behavior: "smooth" });
     }
   });
 });
 
-document.getElementById("exploreButton").addEventListener("click", () => {
-  document.querySelector(".category-section").scrollIntoView({ behavior: "smooth" });
-});
-
 document.getElementById("playFeatured").addEventListener("click", () => openGame(games[0].name));
-document.getElementById("viewAllCategories").addEventListener("click", () => {
-  activeCategory = "Tất cả";
-  document.querySelectorAll(".category-card").forEach((item) => item.classList.toggle("active", item.dataset.category === "Tất cả"));
-  renderGames();
-});
 document.getElementById("sortButton").addEventListener("click", () => showToast("Đang sắp xếp theo độ nổi bật"));
-document.getElementById("closeDialog").addEventListener("click", () => gameDialog.close());
+document.getElementById("closeDialog").addEventListener("click", () => {
+  clearTimeout(activeGameTimer);
+  gameDialog.close();
+});
 gameDialog.addEventListener("click", (event) => {
-  if (event.target === gameDialog) gameDialog.close();
+  if (event.target === gameDialog) {
+    clearTimeout(activeGameTimer);
+    gameDialog.close();
+  }
 });
 
 renderGames();

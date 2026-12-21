@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=game252-avatar-compact-1">
+  <link rel="stylesheet" href="styles.css?v=game252-avatar-banner-1">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -21,7 +21,6 @@
       <span>GAME<em>252</em></span>
     </a>
     <nav class="nav" aria-label="Dieu huong">
-      <button class="nav-link active" data-section="discover">Khám phá</button>
       <button class="nav-link" data-section="trending">Xu hướng</button>
       <button class="nav-link" data-section="new">Mới nhất</button>
     </nav>
@@ -42,13 +41,12 @@
       <div class="hero-copy">
         <p class="eyebrow"><span></span> Mùa giải mới</p>
         <h1>Nâng cấp <br><strong>trải nghiệm game</strong></h1>
-        <p class="hero-description">Khám phá kho game browser đa thể loại. Chơi ngay, không tải, không quảng cáo giả.</p>
+        <p class="hero-description">Chơi game browser đa thể loại ngay, không cần tải.</p>
         <div class="hero-actions">
           <button class="primary-button" id="playFeatured">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7V5z"/></svg>
             Chơi ngay
           </button>
-          <button class="secondary-button" id="exploreButton">Khám phá thêm</button>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -57,28 +55,11 @@
           <div class="disc-ring ring-one"></div>
           <div class="disc-ring ring-two"></div>
           <div class="disc-core">
-            <span>G</span>
+            <span id="heroAvatar">G</span>
           </div>
         </div>
         <div class="floating-card card-a"><span>⚡</span><b>Điểm cao</b><strong>98</strong></div>
         <div class="floating-card card-b"><span>🏆</span><b>Thử thách</b><strong>Hết hạn: 2 giờ</strong></div>
-      </div>
-    </section>
-
-    <section class="category-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow cyan">Khám phá</p>
-          <h2>Thể loại game</h2>
-        </div>
-        <button class="text-button" id="viewAllCategories">Xem tất cả <span>→</span></button>
-      </div>
-      <div class="categories" id="categoryList">
-        <button class="category-card active" data-category="Tất cả"><span class="category-icon violet">◈</span><strong>Tất cả</strong><small>24 game</small></button>
-        <button class="category-card" data-category="Hành động"><span class="category-icon red">⚔</span><strong>Hành động</strong><small>8 game</small></button>
-        <button class="category-card" data-category="Đua xe"><span class="category-icon blue">◆</span><strong>Đua xe</strong><small>5 game</small></button>
-        <button class="category-card" data-category="Câu đố"><span class="category-icon yellow">✦</span><strong>Câu đố</strong><small>6 game</small></button>
-        <button class="category-card" data-category="Chiến thuật"><span class="category-icon green">♟</span><strong>Chiến thuật</strong><small>3 game</small></button>
       </div>
     </section>
 
@@ -210,7 +191,7 @@
   </dialog>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=auth-2"></script>
-  <script src="auth.js?v=game252-avatar-fix-3"></script>
+  <script src="app.js?v=game252-tienlen-6"></script>
+  <script src="auth.js?v=game252-avatar-banner-1"></script>
 </body>
 </html>
