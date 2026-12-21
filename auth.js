@@ -195,6 +195,24 @@
     toast("Đã đăng xuất");
   });
 
+  document.getElementById("exportAccountsButton").addEventListener("click", () => {
+    const accounts = users().map(({ name, username, email }) => ({ name, username, email }));
+    if (!accounts.length) return toast("Chưa có tài khoản để xuất");
+
+    const file = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), accounts }, null, 2)], {
+      type: "application/json"
+    });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `game252-accounts-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`Đã xuất ${accounts.length} tài khoản`);
+  });
+
   document.getElementById("avatarInput").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     const user = current();
