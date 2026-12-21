@@ -1,2 +1,5 @@
 # Account exports may contain personal information; keep them out of Git.
 game252-accounts-*.json
+
+# Local-only account viewer; never publish it.
+accounts-admin.local.html
