@@ -1,0 +1,2 @@
+# Account exports may contain personal information; keep them out of Git.
+game252-accounts-*.json
